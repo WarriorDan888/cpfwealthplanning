@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>My Wealth Projector — For Loo Family</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #1B2A4A; --navy-light: #243659;
+  --gold: #C9A84C; --gold-light: #E8C96A; --gold-pale: #F5EDD6;
+  --rose: #B05C4C; --rose-light: #D4796A; --rose-pale: #F9EFED;
+  --cream: #FAF8F4; --cream-dark: #F0EBE0;
+  --text-dark: #1B2A4A; --text-mid: #4A5568; --text-light: #718096;
+  --border: #DDD5C0; --card-bg: #FFFFFF;
+  --shadow: 0 2px 16px rgba(27,42,74,0.08);
+  --shadow-lg: 0 8px 32px rgba(27,42,74,0.12);
+}
+html { scroll-behavior: smooth; }
+body { font-family:'Source Sans 3',sans-serif; background:var(--cream); color:var(--text-dark); font-size:14px; line-height:1.6; }
+
+/* BANNER */
+.banner { background:var(--navy); width:100%; padding:24px 0 20px; position:relative; overflow:hidden; }
+.banner::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,var(--gold),var(--gold-light),var(--gold),transparent); }
+.banner-inner { max-width:1320px; margin:0 auto; padding:0 40px; display:flex; align-items:center; gap:18px; }
+.banner-text h1 { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:var(--gold); letter-spacing:.02em; line-height:1.1; }
+.banner-text .subtitle { font-size:12px; color:rgba(250,248,244,.6); letter-spacing:.12em; text-transform:uppercase; margin-top:3px; font-weight:300; }
+.banner-tagline { margin-left:auto; text-align:right; font-size:11px; color:rgba(250,248,244,.3); letter-spacing:.08em; text-transform:uppercase; line-height:1.8; }
+
+/* LAYOUT */
+.main { max-width:1320px; margin:0 auto; padding:30px 40px 60px; }
+.section-label { font-family:'Playfair Display',serif; font-size:16px; font-weight:600; color:var(--navy); margin-bottom:13px; padding-bottom:8px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.section-label::before { content:''; display:inline-block; width:4px; height:16px; background:var(--gold); border-radius:2px; flex-shrink:0; }
+
+/* GLOBAL CONTROLS */
+.timeline-bar { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:16px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; margin-bottom:24px; box-shadow:var(--shadow); }
+.ctrl-group { display:flex; align-items:center; gap:8px; }
+.ctrl-group label { font-size:13px; color:var(--text-mid); font-weight:500; white-space:nowrap; }
+.ctrl-group input[type=number] { width:66px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; font-size:14px; font-family:inherit; color:var(--navy); background:var(--cream); text-align:center; font-weight:600; transition:border-color .2s; }
+.ctrl-group input[type=number]:focus { outline:none; border-color:var(--gold); }
+.divider-v { width:1px; height:28px; background:var(--border); flex-shrink:0; }
+.toggle-wrap { display:flex; align-items:center; gap:8px; }
+.toggle-wrap > span { font-size:13px; color:var(--text-mid); font-weight:500; }
+.toggle { position:relative; display:inline-block; width:44px; height:23px; }
+.toggle input { display:none; }
+.toggle-slider { position:absolute; inset:0; background:#CBD5E0; border-radius:12px; cursor:pointer; transition:background .25s; }
+.toggle-slider::before { content:''; position:absolute; width:17px; height:17px; left:3px; top:3px; background:white; border-radius:50%; transition:transform .25s; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.toggle input:checked + .toggle-slider { background:var(--gold); }
+.toggle input:checked + .toggle-slider::before { transform:translateX(21px); }
+.tlbl-on { font-size:12px; font-weight:600; color:var(--gold); }
+.tlbl-off { font-size:12px; font-weight:600; color:var(--text-light); }
+
+/* PERSON TABS */
+.person-tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:0; }
+.ptab { padding:10px 26px; font-size:14px; font-weight:500; font-family:'Playfair Display',serif; cursor:pointer; border:none; background:transparent; color:var(--text-light); border-bottom:3px solid transparent; margin-bottom:-2px; transition:color .2s,border-color .2s; display:flex; align-items:center; gap:7px; }
+.ptab:hover { color:var(--navy); }
+.ptab.a-you { color:var(--navy); border-bottom-color:var(--gold); }
+.ptab.a-wife { color:var(--rose); border-bottom-color:var(--rose); }
+.ptab.a-family { color:var(--navy); border-bottom-color:var(--navy); }
+.pip { width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0; }
+.pip-you { background:var(--gold); }
+.pip-wife { background:var(--rose-light); }
+.pip-family { background:var(--navy); }
+.tab-panel { display:none; padding-top:22px; }
+.tab-panel.visible { display:block; }
+
+/* ASSET TABLE */
+.table-wrap { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; overflow:hidden; box-shadow:var(--shadow); margin-bottom:22px; overflow-x:auto; }
+table.at { width:100%; border-collapse:collapse; min-width:660px; }
+table.at thead tr { background:var(--navy); }
+table.at thead th { padding:10px 12px; font-size:10px; font-weight:600; color:rgba(250,248,244,.75); text-align:left; text-transform:uppercase; letter-spacing:.08em; white-space:nowrap; }
+table.at thead th:not(:first-child) { text-align:right; }
+table.at tbody tr { border-bottom:1px solid var(--cream-dark); transition:background .15s; }
+table.at tbody tr:last-child { border-bottom:none; }
+table.at tbody tr:hover { background:var(--gold-pale); }
+table.at td { padding:8px 12px; font-size:13px; }
+table.at td:first-child { font-weight:500; min-width:185px; }
+table.at td:not(:first-child) { text-align:right; }
+.asset-tag { display:inline-block; font-size:9.5px; padding:1px 5px; border-radius:3px; margin-left:5px; vertical-align:middle; font-weight:600; letter-spacing:.04em; }
+.tag-cpf { background:#EBF4FF; color:#2B6CB0; }
+.tag-lk { background:#FEF3C7; color:#92400E; }
+input.ci { width:100%; min-width:82px; padding:4px 7px; border:1px solid var(--border); border-radius:5px; font-size:13px; font-family:inherit; color:var(--navy); background:var(--cream); text-align:right; transition:border-color .2s,box-shadow .2s; }
+input.ci:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,168,76,.15); }
+input.ci.lk { background:#F7F6F3; color:var(--text-light); border-color:transparent; cursor:not-allowed; font-style:italic; }
+input.ci.hc { visibility:hidden; }
+
+/* RESULT PANEL */
+.rp { border-radius:12px; padding:22px 30px; margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; box-shadow:var(--shadow-lg); position:relative; overflow:hidden; }
+.rp::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 80% 50%,rgba(201,168,76,.08) 0%,transparent 60%); pointer-events:none; }
+.rp-you { background:var(--navy); }
+.rp-wife { background:#5C2D24; }
+.rp-fam { background:#0F1D34; }
+.rp-lbl { font-size:11px; color:rgba(250,248,244,.5); text-transform:uppercase; letter-spacing:.1em; margin-bottom:4px; }
+.rp-val { font-family:'Playfair Display',serif; font-size:36px; font-weight:700; color:var(--gold); line-height:1; }
+.rp-sub { font-size:11px; color:rgba(250,248,244,.4); margin-top:4px; }
+.rp-stats { display:flex; gap:22px; flex-wrap:wrap; }
+.si { text-align:center; }
+.si-val { font-family:'Playfair Display',serif; font-size:18px; font-weight:600; color:var(--gold-light); }
+.si-lbl { font-size:10px; color:rgba(250,248,244,.4); text-transform:uppercase; letter-spacing:.06em; margin-top:1px; }
+
+/* FAMILY SUMMARY */
+.fam-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:22px; }
+.fc { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:16px 18px; box-shadow:var(--shadow); }
+.fc-ttl { font-size:10.5px; color:var(--text-light); text-transform:uppercase; letter-spacing:.08em; margin-bottom:5px; display:flex; align-items:center; gap:5px; }
+.fc-val { font-family:'Playfair Display',serif; font-size:21px; font-weight:700; color:var(--navy); }
+.fc-sub { font-size:11px; color:var(--text-light); margin-top:2px; }
+.fc-bar { margin-top:9px; height:7px; background:var(--cream-dark); border-radius:4px; overflow:hidden; display:flex; }
+.fc-bar-y { background:var(--gold); height:100%; }
+.fc-bar-w { background:var(--rose-light); height:100%; }
+
+/* EXPLANATION CARDS */
+.cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(295px,1fr)); gap:13px; margin-bottom:22px; }
+.ec { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:15px 17px; box-shadow:var(--shadow); transition:box-shadow .2s,transform .2s; }
+.ec:hover { box-shadow:var(--shadow-lg); transform:translateY(-1px); }
+.ec-ttl { font-family:'Playfair Display',serif; font-size:13px; font-weight:600; color:var(--navy); margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:7px; }
+.ec-icon { width:25px; height:25px; border-radius:5px; background:var(--gold-pale); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+.ec-desc { font-size:11.5px; color:var(--text-mid); line-height:1.55; margin-bottom:8px; }
+.ec-ex { background:var(--cream); border-left:3px solid var(--gold); border-radius:0 5px 5px 0; padding:6px 10px; font-size:11.5px; color:var(--text-mid); margin-bottom:8px; }
+.ec-ex .eq { color:var(--navy); font-weight:600; }
+.ec-fin { font-family:'Playfair Display',serif; font-size:15.5px; font-weight:700; color:var(--gold); display:flex; align-items:baseline; gap:5px; }
+.ec-fin-lbl { font-size:10px; color:var(--text-light); font-family:'Source Sans 3',sans-serif; font-weight:400; }
+.ec-note { font-size:10.5px; color:var(--text-light); font-style:italic; margin-top:5px; padding-top:5px; border-top:1px solid var(--cream-dark); line-height:1.45; }
+
+/* CHART */
+.chart-wrap { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:22px; box-shadow:var(--shadow); }
+.chart-box { position:relative; height:290px; }
+
+/* YEAR TABLE */
+.yt-wrap { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; overflow:hidden; box-shadow:var(--shadow); overflow-x:auto; }
+table.yt { width:100%; border-collapse:collapse; min-width:860px; font-size:11.5px; }
+table.yt thead tr { background:var(--navy); }
+table.yt thead th { padding:8px 9px; font-size:9.5px; font-weight:600; color:rgba(250,248,244,.7); text-align:right; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+table.yt thead th:nth-child(1), table.yt thead th:nth-child(2) { text-align:left; }
+table.yt tbody tr { border-bottom:1px solid var(--cream-dark); }
+table.yt tbody tr:hover { background:var(--gold-pale); }
+table.yt td { padding:7px 9px; text-align:right; color:var(--text-mid); white-space:nowrap; }
+table.yt td:nth-child(1), table.yt td:nth-child(2) { text-align:left; font-weight:500; color:var(--navy); }
+table.yt .tc { font-weight:700; color:var(--navy) !important; }
+table.yt .r55 { background:var(--gold) !important; }
+table.yt .r55 td { color:var(--navy) !important; font-weight:600; }
+table.yt .rfin { background:var(--navy) !important; }
+table.yt .rfin td { color:rgba(250,248,244,.9) !important; font-weight:600; }
+
+/* LEGEND */
+.lc { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-mid); margin-right:14px; }
+.ld { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+/* FOOTER */
+.footer { text-align:center; margin-top:34px; padding-top:16px; border-top:1px solid var(--border); font-size:11px; color:var(--text-light); line-height:1.8; }
+.footer strong { color:var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="banner-inner">
+    <svg width="40" height="40" viewBox="0 0 44 44" fill="none" style="flex-shrink:0">
+      <polygon points="22,2 40,14 40,30 22,42 4,30 4,14" fill="none" stroke="#C9A84C" stroke-width="1.5"/>
+      <polygon points="22,8 35,17 35,27 22,36 9,27 9,17" fill="rgba(201,168,76,0.12)" stroke="#C9A84C" stroke-width="1"/>
+      <polygon points="22,14 30,20 30,24 22,30 14,24 14,20" fill="rgba(201,168,76,0.25)" stroke="#C9A84C" stroke-width="0.75"/>
+      <line x1="22" y1="2" x2="22" y2="42" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+      <line x1="4" y1="14" x2="40" y2="30" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+      <line x1="4" y1="30" x2="40" y2="14" stroke="#C9A84C" stroke-width="0.5" opacity="0.4"/>
+    </svg>
+    <div class="banner-text">
+      <h1>My Wealth Projector</h1>
+      <div class="subtitle">For Loo Family &nbsp;·&nbsp; Singapore &nbsp;·&nbsp; Two-Person Household</div>
+    </div>
+    <div class="banner-tagline">Family Wealth<br>Command Centre</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- GLOBAL CONTROLS -->
+  <div class="section-label" style="margin-top:0">Timeline &amp; Settings</div>
+  <div class="timeline-bar">
+    <div class="ctrl-group">
+      <label>Your Current Age</label>
+      <input type="number" id="age_you" value="45" min="20" max="80"/>
+    </div>
+    <div class="ctrl-group">
+      <label>Wife's Current Age</label>
+      <input type="number" id="age_wife" value="45" min="20" max="80"/>
+    </div>
+    <div class="divider-v"></div>
+    <div class="ctrl-group">
+      <label>Project to Age (Husband)</label>
+      <input type="number" id="endAge" value="65" min="21" max="99"/>
+    </div>
+    <div class="divider-v"></div>
+    <div class="toggle-wrap">
+      <span>Reinvest Dividends &amp; Rental?</span>
+      <label class="toggle"><input type="checkbox" id="reinvest" checked/><span class="toggle-slider"></span></label>
+      <span class="tlbl-on" id="tlbl">ON — compounding</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="person-tabs">
+    <button class="ptab a-you"  id="tab-you"    onclick="switchTab('you')">   <span class="pip pip-you"></span>    You (Husband)</button>
+    <button class="ptab"        id="tab-wife"   onclick="switchTab('wife')">  <span class="pip pip-wife"></span>   Wife</button>
+    <button class="ptab"        id="tab-family" onclick="switchTab('family')"><span class="pip pip-family"></span> Family Total</button>
+  </div>
+
+  <!-- ═══ TAB: YOU ═══ -->
+  <div class="tab-panel visible" id="panel-you">
+    <div class="section-label">Your Assets</div>
+    <div class="table-wrap"><table class="at"><thead><tr>
+      <th>Asset Class</th><th>Current Value (S$)</th><th>Annual Addition (S$)</th><th>Growth / Return (%)</th><th>Yield / Dividend (%)</th>
+    </tr></thead><tbody id="body-you"></tbody></table></div>
+
+    <div class="rp rp-you">
+      <div><div class="rp-lbl">Your Projected Wealth</div><div class="rp-val" id="rv-you"></div><div class="rp-sub" id="rs-you"></div></div>
+      <div class="rp-stats" id="rst-you"></div>
+    </div>
+
+    <div class="section-label">How Your Wealth Grows</div>
+    <div class="cards-grid" id="cg-you"></div>
+
+    <div class="section-label">Your Wealth Over Time</div>
+    <div class="chart-wrap"><div class="chart-box"><canvas id="ch-you"></canvas></div></div>
+
+    <div class="section-label">Your Year-by-Year Breakdown</div>
+    <div class="yt-wrap"><table class="yt"><thead><tr id="yh-you"></tr></thead><tbody id="yb-you"></tbody></table></div>
+  </div>
+
+  <!-- ═══ TAB: WIFE ═══ -->
+  <div class="tab-panel" id="panel-wife">
+    <div class="section-label">Wife's Assets</div>
+    <div class="table-wrap"><table class="at"><thead><tr>
+      <th>Asset Class</th><th>Current Value (S$)</th><th>Annual Addition (S$)</th><th>Growth / Return (%)</th><th>Yield / Dividend (%)</th>
+    </tr></thead><tbody id="body-wife"></tbody></table></div>
+
+    <div class="rp rp-wife">
+      <div><div class="rp-lbl">Wife's Projected Wealth</div><div class="rp-val" id="rv-wife"></div><div class="rp-sub" id="rs-wife"></div></div>
+      <div class="rp-stats" id="rst-wife"></div>
+    </div>
+
+    <div class="section-label">How Wife's Wealth Grows</div>
+    <div class="cards-grid" id="cg-wife"></div>
+
+    <div class="section-label">Wife's Wealth Over Time</div>
+    <div class="chart-wrap"><div class="chart-box"><canvas id="ch-wife"></canvas></div></div>
+
+    <div class="section-label">Wife's Year-by-Year Breakdown</div>
+    <div class="yt-wrap"><table class="yt"><thead><tr id="yh-wife"></tr></thead><tbody id="yb-wife"></tbody></table></div>
+  </div>
+
+  <!-- ═══ TAB: FAMILY ═══ -->
+  <div class="tab-panel" id="panel-family">
+    <div class="rp rp-fam" style="margin-top:0">
+      <div><div class="rp-lbl">Combined Family Wealth at Target Age</div><div class="rp-val" id="rv-fam"></div><div class="rp-sub" id="rs-fam"></div></div>
+      <div class="rp-stats" id="rst-fam"></div>
+    </div>
+
+    <div class="fam-grid" id="fam-cards"></div>
+
+    <div class="section-label">Family Wealth Over Time</div>
+    <div class="chart-wrap">
+      <div style="margin-bottom:11px">
+        <span class="lc"><span class="ld" style="background:var(--gold)"></span>You</span>
+        <span class="lc"><span class="ld" style="background:var(--rose-light)"></span>Wife</span>
+        <span class="lc"><span class="ld" style="background:var(--navy)"></span>Family Total</span>
+      </div>
+      <div class="chart-box"><canvas id="ch-fam"></canvas></div>
+    </div>
+
+    <div class="section-label">Family Year-by-Year Breakdown</div>
+    <div class="yt-wrap"><table class="yt"><thead><tr id="yh-fam"></tr></thead><tbody id="yb-fam"></tbody></table></div>
+  </div>
+
+  <div class="footer">
+    <strong>My Wealth Projector</strong> &nbsp;·&nbsp; For Loo Family &nbsp;·&nbsp; Singapore<br>
+    All projections are illustrative estimates assuming constant rates. CPF rules modelled as at 2026. Family timeline aligned to husband's age.<br>
+    This tool provides general financial information only and does not constitute personalised financial advice. All data is stored in your browser session only.
+  </div>
+</div>
+
+<script>
+// ─── ASSET DEFINITIONS ───────────────────────────────────────────────────
+const ASSETS = [
+  { id:'home',    label:'Property (Own Home)',           icon:'🏠', type:'property', locked:false,
+    desc:'Your primary residence appreciates at the growth rate each year. No rental income assumed.',
+    you:{ cur:800000, add:0,     rate:3.0, rate2:0   }, wife:{ cur:0,     add:0,    rate:3.0, rate2:0   } },
+  { id:'invprop', label:'Investment Property',           icon:'🏢', type:'invprop',  locked:false,
+    desc:'Appreciates at the capital growth rate and generates rental income at the yield rate each year.',
+    you:{ cur:600000, add:0,     rate:3.0, rate2:3.5 }, wife:{ cur:0,     add:0,    rate:3.0, rate2:3.5 } },
+  { id:'cash',    label:'Cash Savings',                  icon:'💵', type:'cash',     locked:false,
+    desc:'Liquid savings earning interest annually through simple compounding.',
+    you:{ cur:40000,  add:6000,  rate:2.0, rate2:0   }, wife:{ cur:20000, add:3000, rate:2.0, rate2:0   } },
+  { id:'fd',      label:'Fixed Deposits / Bonds',        icon:'📄', type:'cash',     locked:false,
+    desc:'Higher-yielding deposits or SGS/SSB bonds with fixed interest, compounding annually.',
+    you:{ cur:50000,  add:5000,  rate:3.5, rate2:0   }, wife:{ cur:20000, add:2000, rate:3.5, rate2:0   } },
+  { id:'oa',      label:'CPF Ordinary Account (OA)',     icon:'🔵', type:'cpf-oa',   locked:true,
+    desc:'Government-guaranteed at 2.5% p.a. Receives overflow from MA and SA/RA when caps are breached.',
+    you:{ cur:120000, add:14000, rate:2.5, rate2:0   }, wife:{ cur:80000, add:10000,rate:2.5, rate2:0   } },
+  { id:'sa',      label:'CPF Special / Retirement Acct', icon:'🟢', type:'cpf-sa',   locked:true,
+    desc:'Earns 4% p.a. guaranteed. Capped at FRS before 55, ERS after. Becomes Retirement Account at age 55.',
+    you:{ cur:90000,  add:7500,  rate:4.0, rate2:0   }, wife:{ cur:60000, add:5000, rate:4.0, rate2:0   } },
+  { id:'ma',      label:'CPF MediSave (MA)',              icon:'🔴', type:'cpf-ma',   locked:true,
+    desc:'Earns 4% p.a. guaranteed. Capped at Basic Healthcare Sum (BHS), growing 4.5%/yr from S$79K in 2026. Excess flows to OA.',
+    you:{ cur:50000,  add:3000,  rate:4.0, rate2:0   }, wife:{ cur:40000, add:2500, rate:4.0, rate2:0   } },
+  { id:'divstk',  label:'Dividend Stocks',               icon:'📈', type:'stock',    locked:false,
+    desc:'Stocks with moderate capital growth and meaningful dividend income each year.',
+    you:{ cur:50000,  add:6000,  rate:1.0, rate2:4.0 }, wife:{ cur:20000, add:2000, rate:1.0, rate2:4.0 } },
+  { id:'grwstk',  label:'Growth Stocks',                 icon:'🚀', type:'stock',    locked:false,
+    desc:'Stocks with strong capital appreciation and a smaller dividend component.',
+    you:{ cur:40000,  add:8000,  rate:6.0, rate2:2.0 }, wife:{ cur:15000, add:2000, rate:6.0, rate2:2.0 } },
+  { id:'srs',     label:'SRS Account',                   icon:'🏦', type:'srs',      locked:false,
+    desc:'Supplementary Retirement Scheme. Annual cap S$15,300. Tax-deductible contributions invested for long-term growth.',
+    you:{ cur:20000,  add:15300, rate:6.0, rate2:0   }, wife:{ cur:10000, add:15300,rate:6.0, rate2:0   } },
+];
+
+const CPF = { BHS:79000, BHSg:.045, FRS:220400, FRSg:.035, ERS:440800, ERSg:.035, SRS:15300 };
+const BHS = y => CPF.BHS * (1+CPF.BHSg)**y;
+const FRS = y => CPF.FRS * (1+CPF.FRSg)**y;
+const ERS = y => CPF.ERS * (1+CPF.ERSg)**y;
+
+// ─── STATE ───────────────────────────────────────────────────────────────
+const ST = { you:{}, wife:{} };
+function initST() {
+  ['you','wife'].forEach(p => ASSETS.forEach(a => {
+    ST[p][a.id] = { ...a[p] };
+  }));
+}
+
+// ─── RENDER TABLES ───────────────────────────────────────────────────────
+function renderTbl(p) {
+  const tb = document.getElementById('body-'+p);
+  tb.innerHTML = '';
+  ASSETS.forEach(a => {
+    const s = ST[p][a.id];
+    const cpf = a.type.startsWith('cpf');
+    const has2 = a.type==='stock' || a.type==='invprop';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${a.label}${cpf?'<span class="asset-tag tag-cpf">CPF</span>':''}${a.locked?'<span class="asset-tag tag-lk">locked</span>':''}</td>
+      <td><input class="ci" data-p="${p}" data-id="${a.id}" data-k="cur"   type="number" value="${s.cur}"   min="0"/></td>
+      <td><input class="ci" data-p="${p}" data-id="${a.id}" data-k="add"   type="number" value="${s.add}"   min="0"/></td>
+      <td><input class="ci${a.locked?' lk':''}" data-p="${p}" data-id="${a.id}" data-k="rate"  type="number" step=".1" value="${s.rate}"  ${a.locked?'readonly':''}/></td>
+      <td>${has2
+        ? `<input class="ci" data-p="${p}" data-id="${a.id}" data-k="rate2" type="number" step=".1" value="${s.rate2}"/>`
+        : `<input class="ci hc" type="number" value="0" readonly/>`}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input[data-p]').forEach(el => el.addEventListener('input', () => {
+    let v = parseFloat(el.value)||0;
+    const {p,id,k} = el.dataset;
+    if (id==='srs' && k==='add') v = Math.min(v, CPF.SRS);
+    ST[p][id][k] = v;
+    recalc();
+  }));
+}
+
+// ─── PROJECTION ENGINE ───────────────────────────────────────────────────
+function project(p) {
+  const sAge = parseInt(document.getElementById('age_'+p).value)||45;
+  const eAge = parseInt(document.getElementById('endAge').value)||65;
+  const rv   = document.getElementById('reinvest').checked;
+  const yrs  = Math.max(1, eAge - sAge);
+  const st   = ST[p];
+  let bal = {};
+  ASSETS.forEach(a => bal[a.id] = st[a.id].cur);
+  const rows = [];
+  for (let y=0; y<yrs; y++) {
+    const age = sAge + y + 1;
+    const bhs = BHS(y+1), frs = FRS(y+1), ers = ERS(y+1);
+    let nb = {...bal};
+    // additions
+    ASSETS.forEach(a => {
+      let add = st[a.id].add;
+      if (a.id==='srs') add = Math.min(add, CPF.SRS);
+      if (a.id==='sa') { const cap = age<55?frs:ers; add = Math.min(add, Math.max(0, cap-nb.sa)); }
+      nb[a.id] += add;
+    });
+    // growth
+    const r  = id => st[id].rate/100;
+    const r2 = id => st[id].rate2/100;
+    nb.home = nb.home*(1+r('home'));
+    nb.fd   = nb.fd  *(1+r('fd'));
+    nb.oa   = nb.oa  *(1+r('oa'));
+    nb.sa   = nb.sa  *(1+r('sa'));
+    nb.ma   = nb.ma  *(1+r('ma'));
+    nb.srs  = nb.srs *(1+r('srs'));
+    nb.cash = nb.cash*(1+r('cash'));
+    if (rv) {
+      nb.invprop = nb.invprop*(1+r('invprop')+r2('invprop'));
+      nb.divstk  = nb.divstk *(1+r('divstk') +r2('divstk'));
+      nb.grwstk  = nb.grwstk *(1+r('grwstk') +r2('grwstk'));
+    } else {
+      nb.cash += nb.invprop*r2('invprop'); nb.invprop = nb.invprop*(1+r('invprop'));
+      nb.cash += nb.divstk *r2('divstk');  nb.divstk  = nb.divstk *(1+r('divstk'));
+      nb.cash += nb.grwstk *r2('grwstk');  nb.grwstk  = nb.grwstk *(1+r('grwstk'));
+    }
+    // CPF caps
+    if (nb.ma > bhs) { nb.oa += nb.ma-bhs; nb.ma = bhs; }
+    if (age<=55) { if (nb.sa>frs) { nb.oa += nb.sa-frs; nb.sa=frs; } }
+    else         { if (nb.sa>ers) { nb.oa += nb.sa-ers; nb.sa=ers; } }
+    bal = {...nb};
+    rows.push({ age, ...bal, total: Object.values(bal).reduce((s,v)=>s+v,0) });
+  }
+  return rows;
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────
+const fS = v => 'S$'+Math.round(v||0).toLocaleString('en-SG');
+const fK = v => v>=1e6?(v/1e6).toFixed(2)+'M': v>=1000?(v/1000).toFixed(0)+'K':Math.round(v).toString();
+
+// ─── RESULT PANEL ────────────────────────────────────────────────────────
+function renderRP(p, rows) {
+  if (!rows.length) return;
+  const last = rows[rows.length-1];
+  const sAge = parseInt(document.getElementById('age_'+p).value)||45;
+  const eAge = parseInt(document.getElementById('endAge').value)||65;
+  const yrs  = rows.length;
+  const invested = ASSETS.reduce((s,a)=>s+ST[p][a.id].cur+ST[p][a.id].add*yrs,0);
+  const gain = last.total-invested;
+  const gPct = invested>0?((last.total/invested-1)*100).toFixed(0):0;
+  document.getElementById('rv-'+p).textContent = fS(last.total);
+  document.getElementById('rs-'+p).textContent = `Projected at age ${eAge} · over ${yrs} years from age ${sAge}`;
+  document.getElementById('rst-'+p).innerHTML = `
+    <div class="si"><div class="si-val">${fK(invested)}</div><div class="si-lbl">Invested</div></div>
+    <div style="width:1px;height:34px;background:rgba(255,255,255,.12)"></div>
+    <div class="si"><div class="si-val">${fK(gain)}</div><div class="si-lbl">Growth</div></div>
+    <div style="width:1px;height:34px;background:rgba(255,255,255,.12)"></div>
+    <div class="si"><div class="si-val">${gPct}%</div><div class="si-lbl">Return</div></div>`;
+}
+
+// ─── CARDS ───────────────────────────────────────────────────────────────
+function renderCards(p, rows) {
+  const rv  = document.getElementById('reinvest').checked;
+  const eAge= parseInt(document.getElementById('endAge').value)||65;
+  const ei  = rows.length-1;
+  const st  = ST[p];
+  const grid= document.getElementById('cg-'+p);
+  grid.innerHTML='';
+  ASSETS.forEach(a => {
+    const s=st[a.id], r=s.rate/100, r2=s.rate2/100;
+    const ev = ei>=0?rows[ei][a.id]:s.cur;
+    const add= a.id==='srs'?Math.min(s.add,CPF.SRS):s.add;
+    let ex='';
+    if (a.type==='stock'||a.type==='invprop') {
+      const base=s.cur+add, tr=rv?(r+r2)*100:r*100, res=rv?base*(1+r+r2):base*(1+r);
+      ex=`(${fS(s.cur)} + ${fS(add)}) × (1 + ${tr.toFixed(1)}%) = ${fS(res)}`;
+      if (!rv) ex+=`<br><span style="color:var(--gold)">+ ${fS(base*r2)} ${a.type==='invprop'?'rental':'div'} → Cash</span>`;
+    } else {
+      const base=s.cur+add;
+      ex=`(${fS(s.cur)} + ${fS(add)}) × (1 + ${(r*100).toFixed(1)}%) = ${fS(base*(1+r))}`;
+    }
+    let note='';
+    if (a.id==='ma')       note='⚠️ Capped at BHS (S$79K in 2026, +4.5%/yr). Excess → OA.';
+    if (a.id==='sa')       note='⚠️ Capped at FRS before 55, ERS after. Becomes RA at age 55.';
+    if (a.type==='stock')  note=rv?'🔄 Dividends reinvested back into stock balance.':'💸 Dividends paid into Cash Savings each year.';
+    if (a.type==='invprop')note=rv?'🔄 Rental income reinvested into property value.':'💸 Rental income flows into Cash Savings.';
+    if (a.id==='srs')      note='📋 Annual cap: S$15,300. Tax-deductible contributions.';
+    const c=document.createElement('div'); c.className='ec';
+    c.innerHTML=`
+      <div class="ec-ttl"><span>${a.label}</span><span class="ec-icon">${a.icon}</span></div>
+      <div class="ec-desc">${a.desc}</div>
+      <div class="ec-ex"><div style="font-size:9px;color:var(--text-light);margin-bottom:2px;text-transform:uppercase;letter-spacing:.06em">Year 1 example</div><div class="eq">${ex}</div></div>
+      <div class="ec-fin">${fS(ev)}<span class="ec-fin-lbl">at age ${eAge}</span></div>
+      ${note?`<div class="ec-note">${note}</div>`:''}`;
+    grid.appendChild(c);
+  });
+}
+
+// ─── INDIVIDUAL CHART ────────────────────────────────────────────────────
+const charts = {};
+function renderChart(p, rows) {
+  const ctx = document.getElementById('ch-'+p).getContext('2d');
+  if (charts[p]) charts[p].destroy();
+  const col = p==='wife'?'#B05C4C':'#1B2A4A';
+  const fillC = p==='wife'?'rgba(176,92,76,0.13)':'rgba(201,168,76,0.13)';
+  charts[p] = new Chart(ctx,{
+    type:'line',
+    data:{ labels:rows.map(r=>`Age ${r.age}`), datasets:[{
+      label:'Wealth', data:rows.map(r=>r.total),
+      borderColor:col, borderWidth:2.5,
+      pointBackgroundColor:rows.map(r=>r.age===55?'#C9A84C':col),
+      pointRadius:rows.map(r=>r.age===55?6:2), pointHoverRadius:6,
+      fill:true, backgroundColor:c2=>{const g=c2.chart.ctx.createLinearGradient(0,0,0,c2.chart.height);g.addColorStop(0,fillC);g.addColorStop(1,'rgba(0,0,0,0)');return g;}, tension:.3
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      scales:{
+        y:{ticks:{callback:v=>v>=1e6?'S$'+(v/1e6).toFixed(1)+'M':'S$'+(v/1000).toFixed(0)+'K',font:{size:10},color:'#718096'},grid:{color:'rgba(0,0,0,0.04)'},border:{dash:[4,4]}},
+        x:{ticks:{font:{size:10},color:'#718096',maxTicksLimit:10},grid:{display:false}}
+      },
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Wealth: '+fS(c.raw)},backgroundColor:'rgba(27,42,74,.95)',titleColor:'#C9A84C',bodyColor:'rgba(250,248,244,.9)',padding:10,cornerRadius:7}}
+    }
+  });
+}
+
+// ─── INDIVIDUAL YEAR TABLE ───────────────────────────────────────────────
+function renderYT(p, rows) {
+  const eAge = parseInt(document.getElementById('endAge').value)||65;
+  const sAge = parseInt(document.getElementById('age_'+p).value)||45;
+  const head = document.getElementById('yh-'+p);
+  const body = document.getElementById('yb-'+p);
+  head.innerHTML=`<th>Year</th><th>Age</th><th>Own Home</th><th>Inv.Prop</th><th>Cash Sav.</th><th>Fixed Dep</th><th>CPF OA</th><th>CPF SA/RA</th><th>CPF MA</th><th>Div.Stocks</th><th>Grwth Stk</th><th>SRS</th><th>TOTAL</th>`;
+  body.innerHTML='';
+  rows.forEach((r,i)=>{
+    const yr=2026+i+1;
+    const tr=document.createElement('tr');
+    if (r.age===55) tr.classList.add('r55');
+    if (r.age===eAge) tr.classList.add('rfin');
+    tr.innerHTML=`<td>${yr}</td><td>${r.age}</td><td>${fS(r.home)}</td><td>${fS(r.invprop)}</td><td>${fS(r.cash)}</td><td>${fS(r.fd)}</td><td>${fS(r.oa)}</td><td>${fS(r.sa)}</td><td>${fS(r.ma)}</td><td>${fS(r.divstk)}</td><td>${fS(r.grwstk)}</td><td>${fS(r.srs)}</td><td class="tc">${fS(r.total)}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ─── FAMILY VIEW ─────────────────────────────────────────────────────────
+function renderFamily(ry, rw) {
+  const eAge  = parseInt(document.getElementById('endAge').value)||65;
+  const syAge = parseInt(document.getElementById('age_you').value)||45;
+  const swAge = parseInt(document.getElementById('age_wife').value)||45;
+  const n = Math.min(ry.length, rw.length);
+
+  // combined rows — align by year index
+  const cm = [];
+  for (let i=0;i<n;i++) {
+    const y=ry[i], w=rw[i];
+    cm.push({ yr:2026+i+1, ayou:syAge+i+1, awife:swAge+i+1, ty:y.total, tw:w.total, total:y.total+w.total,
+      home:y.home+w.home, inv:y.invprop+w.invprop, cash:y.cash+w.cash, fd:y.fd+w.fd,
+      oa:y.oa+w.oa, sa:y.sa+w.sa, ma:y.ma+w.ma,
+      stk:y.divstk+y.grwstk+w.divstk+w.grwstk, srs:y.srs+w.srs });
+  }
+  const last=cm[cm.length-1]||{};
+
+  // result panel
+  document.getElementById('rv-fam').textContent = fS(last.total||0);
+  document.getElementById('rs-fam').textContent = `You at age ${last.ayou||eAge} · Wife at age ${last.awife||eAge} · ${n} years projected`;
+  const investedY = ASSETS.reduce((s,a)=>s+ST.you[a.id].cur+ST.you[a.id].add*n,0);
+  const investedW = ASSETS.reduce((s,a)=>s+ST.wife[a.id].cur+ST.wife[a.id].add*n,0);
+  const ti=investedY+investedW, gain=(last.total||0)-ti;
+  const gp=ti>0?(((last.total||0)/ti-1)*100).toFixed(0):0;
+  document.getElementById('rst-fam').innerHTML=`
+    <div class="si"><div class="si-val">${fK(ti)}</div><div class="si-lbl">Family Invested</div></div>
+    <div style="width:1px;height:34px;background:rgba(255,255,255,.12)"></div>
+    <div class="si"><div class="si-val">${fK(gain)}</div><div class="si-lbl">Total Growth</div></div>
+    <div style="width:1px;height:34px;background:rgba(255,255,255,.12)"></div>
+    <div class="si"><div class="si-val">${gp}%</div><div class="si-lbl">Return</div></div>`;
+
+  // summary cards
+  const yp = last.total?Math.round(last.ty/last.total*100):50;
+  const wp = 100-yp;
+  document.getElementById('fam-cards').innerHTML=`
+    <div class="fc">
+      <div class="fc-ttl"><span class="ld" style="background:var(--gold);width:8px;height:8px;border-radius:50%;display:inline-block"></span>Your Wealth</div>
+      <div class="fc-val">${fS(last.ty||0)}</div>
+      <div class="fc-sub">${yp}% of family total</div>
+      <div class="fc-bar"><div class="fc-bar-y" style="width:${yp}%"></div></div>
+    </div>
+    <div class="fc">
+      <div class="fc-ttl"><span class="ld" style="background:var(--rose-light);width:8px;height:8px;border-radius:50%;display:inline-block"></span>Wife's Wealth</div>
+      <div class="fc-val">${fS(last.tw||0)}</div>
+      <div class="fc-sub">${wp}% of family total</div>
+      <div class="fc-bar"><div class="fc-bar-w" style="width:${wp}%"></div></div>
+    </div>
+    <div class="fc">
+      <div class="fc-ttl"><span class="ld" style="background:var(--navy);width:8px;height:8px;border-radius:50%;display:inline-block"></span>Combined</div>
+      <div class="fc-val" style="color:var(--navy)">${fS(last.total||0)}</div>
+      <div class="fc-sub">Projected total wealth</div>
+      <div class="fc-bar"><div class="fc-bar-y" style="width:${yp}%"></div><div class="fc-bar-w" style="width:${wp}%"></div></div>
+    </div>`;
+
+  // family chart
+  const ctx=document.getElementById('ch-fam').getContext('2d');
+  if (charts.fam) charts.fam.destroy();
+  charts.fam=new Chart(ctx,{
+    type:'line',
+    data:{ labels:cm.map(r=>String(r.yr)), datasets:[
+      { label:'You',          data:cm.map(r=>r.ty),    borderColor:'#C9A84C', borderWidth:2,   pointRadius:1.5, fill:false, tension:.3 },
+      { label:'Wife',         data:cm.map(r=>r.tw),    borderColor:'#D4796A', borderWidth:2,   pointRadius:1.5, fill:false, tension:.3 },
+      { label:'Family Total', data:cm.map(r=>r.total), borderColor:'#1B2A4A', borderWidth:2.5,
+        pointBackgroundColor:cm.map(r=>r.ayou===55?'#C9A84C':'#1B2A4A'),
+        pointRadius:cm.map(r=>r.ayou===55?6:2), pointHoverRadius:6,
+        fill:true, backgroundColor:c2=>{const g=c2.chart.ctx.createLinearGradient(0,0,0,c2.chart.height);g.addColorStop(0,'rgba(27,42,74,0.1)');g.addColorStop(1,'rgba(27,42,74,0.01)');return g;}, tension:.3 }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      scales:{
+        y:{ticks:{callback:v=>v>=1e6?'S$'+(v/1e6).toFixed(1)+'M':'S$'+(v/1000).toFixed(0)+'K',font:{size:10},color:'#718096'},grid:{color:'rgba(0,0,0,0.04)'},border:{dash:[4,4]}},
+        x:{ticks:{font:{size:10},color:'#718096',maxTicksLimit:12},grid:{display:false}}
+      },
+      plugins:{
+        legend:{display:true,position:'top',labels:{font:{size:11},color:'#4A5568',boxWidth:12,padding:14}},
+        tooltip:{callbacks:{title:i=>`Year ${i[0].label}`,label:c=>` ${c.dataset.label}: ${fS(c.raw)}`},backgroundColor:'rgba(27,42,74,.95)',titleColor:'#C9A84C',bodyColor:'rgba(250,248,244,.9)',padding:10,cornerRadius:7}
+      }
+    }
+  });
+
+  // family year table
+  const head=document.getElementById('yh-fam'), body=document.getElementById('yb-fam');
+  head.innerHTML=`<th>Year</th><th>You</th><th>Wife</th>
+    <th>Own Home</th><th>Inv.Prop</th><th>Cash+FD</th>
+    <th>CPF OA</th><th>SA/RA</th><th>MA</th><th>Stk+SRS</th>
+    <th style="background:rgba(201,168,76,.15)">Your Total</th>
+    <th style="background:rgba(212,121,106,.15)">Wife Total</th>
+    <th>FAMILY</th>`;
+  body.innerHTML='';
+  cm.forEach(r=>{
+    const tr=document.createElement('tr');
+    if (r.ayou===55) tr.classList.add('r55');
+    if (r.ayou===eAge) tr.classList.add('rfin');
+    tr.innerHTML=`<td>${r.yr}</td><td>${r.ayou}</td><td>${r.awife}</td>
+      <td>${fS(r.home)}</td><td>${fS(r.inv)}</td><td>${fS(r.cash+r.fd)}</td>
+      <td>${fS(r.oa)}</td><td>${fS(r.sa)}</td><td>${fS(r.ma)}</td><td>${fS(r.stk+r.srs)}</td>
+      <td style="background:rgba(201,168,76,.08);font-weight:600">${fS(r.ty)}</td>
+      <td style="background:rgba(212,121,106,.08);font-weight:600">${fS(r.tw)}</td>
+      <td class="tc">${fS(r.total)}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ─── TAB SWITCH ──────────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('visible'));
+  document.querySelectorAll('.ptab').forEach(b=>b.className='ptab');
+  document.getElementById('panel-'+t).classList.add('visible');
+  document.getElementById('tab-'+t).classList.add('a-'+t);
+}
+
+// ─── TOGGLE LABEL ────────────────────────────────────────────────────────
+function updateTlbl() {
+  const on=document.getElementById('reinvest').checked;
+  const el=document.getElementById('tlbl');
+  el.textContent=on?'ON — compounding':'OFF — income to cash';
+  el.className=on?'tlbl-on':'tlbl-off';
+}
+
+// ─── MASTER RECALC ───────────────────────────────────────────────────────
+function recalc() {
+  updateTlbl();
+  const ry=project('you'), rw=project('wife');
+  renderRP('you',ry); renderRP('wife',rw);
+  renderCards('you',ry); renderCards('wife',rw);
+  renderChart('you',ry); renderChart('wife',rw);
+  renderYT('you',ry); renderYT('wife',rw);
+  renderFamily(ry,rw);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+initST();
+['you','wife'].forEach(renderTbl);
+['age_you','age_wife','endAge'].forEach(id=>document.getElementById(id).addEventListener('input',recalc));
+document.getElementById('reinvest').addEventListener('change',recalc);
+recalc();
+</script>
+</body>
+</html>
